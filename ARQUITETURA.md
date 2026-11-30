@@ -1,0 +1,90 @@
+# Arquitetura do solicitacoes-service
+
+## Visão
+
+```text
+JWT do user-service
+        |
+Controllers REST + validação
+        |
+ReservationService / SoftwareRequestService
+        |
+Agregados JPA + ResourceLockService
+        |
+PostgreSQL próprio
+        |
+UserGateway / SpaceGateway (HTTP)
+```
+
+O serviço não possui dependência Java, JPA ou banco do monólito. Identificadores externos são UUIDs e os dados exibidos em histórico são snapshots.
+
+## Camadas
+
+- `api`: controllers, requests, responses e paginação.
+- `service`: regras de negócio, autorização contextual e transações.
+- `domain`: agregados, estados e objetos de valor embutidos.
+- `repository`: Spring Data JPA e consultas de sobreposição/prioridade.
+- `integration`: portas e adaptadores HTTP para usuários e espaços.
+- `security`: validação JWT compatível com o emissor do `user-service`.
+- `shared`: erros padronizados e locks.
+
+## Concorrência
+
+Criação e atualização usam transação serializável. O `ResourceLockService` mantém locks pessimistas locais para usuário e espaço e adquire-os em ordem determinística. Consultas de sobreposição usam a predicação `inicio < fimPedido AND fim > inicioPedido`.
+
+Esse lock protege concorrência entre instâncias que usam o mesmo banco do microsserviço. Se outro serviço também puder gravar reservas, a escrita deverá ser centralizada neste serviço ou coordenada por um mecanismo distribuído.
+
+## Segurança
+
+- JWT HS256 com mesmo `JWT_ISSUER` e `JWT_SECRET_BASE64` do serviço de identidade.
+- Refresh tokens são rejeitados como Bearer tokens.
+- O JWT identifica o ator; perfis e vínculos são consultados no `UserGateway`, evitando autoridades obsoletas no token.
+- O serviço não emite tokens nem armazena senhas.
+
+## Persistência
+
+Persistência exclusivamente Spring Data JPA/Hibernate com PostgreSQL. A configuração utiliza `ddl-auto=update`, conforme a decisão do projeto, sem Flyway, Liquibase, scripts SQL ou JDBC manual.
+
+## Integrações
+
+### Usuários
+
+```http
+GET /api/internal/usuarios/{id}/contexto
+Authorization: Bearer <token>
+```
+
+```json
+{
+  "id": "uuid",
+  "fullName": "Nome",
+  "active": true,
+  "academicType": "PROFESSOR",
+  "academicCenterId": "uuid",
+  "profiles": ["USUARIO", "COLABORADOR"]
+}
+```
+
+### Espaços
+
+```http
+GET /api/internal/espacos/{id}/contexto-reserva
+Authorization: Bearer <token>
+```
+
+```json
+{
+  "id": "uuid",
+  "name": "Laboratório 1",
+  "type": "LABORATORIO_INFORMATICA",
+  "centerId": "uuid",
+  "centerName": "Centro",
+  "active": true,
+  "centerActive": true,
+  "institutionActive": true
+}
+```
+
+## Evolução
+
+O monólito deve migrar para consumir os endpoints deste serviço ou eventos de domínio. A remoção das tabelas compartilhadas só deve ocorrer depois de backfill, reconciliação dos estados e troca dos relatórios/consultas dependentes.
