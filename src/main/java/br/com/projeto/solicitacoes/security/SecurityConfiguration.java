@@ -36,16 +36,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
         br.com.projeto.solicitacoes.integration.SpaceServiceProperties.class})
 public class SecurityConfiguration {
     @Bean
-    GatewaySecretFilter gatewaySecretFilter(GatewaySecretProperties properties) {
-        return new GatewaySecretFilter(properties);
-    }
-
-    @Bean
-    InternalKeyFilter internalKeyFilter(InternalKeyProperties properties) {
-        return new InternalKeyFilter(properties);
-    }
-
-    @Bean
     JwtDecoder jwtDecoder(JwtProperties properties, java.time.Clock clock) {
         var decoder = NimbusJwtDecoder.withSecretKey(new SecretKeySpec(Base64.getDecoder().decode(properties.secretBase64()), "HmacSHA256"))
                 .macAlgorithm(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256).build();
@@ -81,7 +71,8 @@ public class SecurityConfiguration {
     }
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, BearerTokenResolver resolver,
-                                            GatewaySecretFilter gatewaySecretFilter, InternalKeyFilter internalKeyFilter,
+                                            GatewaySecretProperties gatewayProperties,
+                                            InternalKeyProperties internalProperties,
                                             CorsProperties corsProperties) throws Exception {
         if (corsProperties.origins().isEmpty()) http.cors(cors -> cors.disable());
         else http.cors(cors -> { });
@@ -94,8 +85,8 @@ public class SecurityConfiguration {
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.bearerTokenResolver(resolver).jwt(jwt -> { }))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, exception) -> response.sendError(401)))
-                .addFilterBefore(gatewaySecretFilter, BearerTokenAuthenticationFilter.class)
-                .addFilterBefore(internalKeyFilter, BearerTokenAuthenticationFilter.class);
+                .addFilterBefore(new GatewaySecretFilter(gatewayProperties), BearerTokenAuthenticationFilter.class)
+                .addFilterBefore(new InternalKeyFilter(internalProperties), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 }
