@@ -44,12 +44,16 @@ o gateway deve ser o único componente publicado externamente.
 | PUT | `/api/solicitacoes-software/{id}` | solicitante, enquanto pendente |
 | PATCH | `/api/solicitacoes-software/{id}/decisao` | colaborador do centro |
 | PATCH | `/api/solicitacoes-software/{id}/cancelamento` | solicitante ou administrador |
+| GET | `/interno/relatorios/espacos?centroAcademicoId={uuid}` | `X-Internal-Key`; decisões por centro |
+| GET | `/interno/relatorios/minhas-solicitacoes?solicitanteId={uuid}` | `X-Internal-Key`; solicitações do usuário |
+| GET | `/interno/reservas/espacos-bloqueados?inicio={instant}&fim={instant}` | `X-Internal-Key` ou `X-Chave-Interna` |
 
 ## Dependências de integração
 
 O serviço precisa dos contratos internos de usuário e espaço descritos em `ARQUITETURA.md`. Ele não consulta tabelas do monólito nem emite JWT.
 
-Todas as rotas `/api/**` exigem `X-Gateway-Secret`; chamadas internas usam `X-Internal-Key`. Os endpoints
+Todas as rotas `/api/**` exigem `X-Gateway-Secret`; chamadas internas usam `X-Internal-Key` (ou
+`X-Chave-Interna` em `/interno/**`). Os endpoints
 `GET /actuator/health/**` e `GET /actuator/info` são liberados para health checks. CORS é desabilitado
 quando `CORS_ALLOWED_ORIGINS` estiver vazio.
 

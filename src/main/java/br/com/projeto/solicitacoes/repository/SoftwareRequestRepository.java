@@ -1,5 +1,6 @@
 package br.com.projeto.solicitacoes.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface SoftwareRequestRepository extends JpaRepository<SoftwareRequest, UUID>, JpaSpecificationExecutor<SoftwareRequest> {
+    List<SoftwareRequest> findBySpaceCenterIdAndResultadoDecisaoIsNotNullOrderByDecidedAtAsc(UUID spaceCenterId);
+    List<SoftwareRequest> findByRequesterIdOrderByRequestedAtAsc(UUID requesterId);
     interface References { UUID getRequesterId(); UUID getSpaceId(); }
     @Query("select s.requesterId as requesterId, s.spaceId as spaceId from SoftwareRequest s where s.id = :id")
     Optional<References> references(@Param("id") UUID id);

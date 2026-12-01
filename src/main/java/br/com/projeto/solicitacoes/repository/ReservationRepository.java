@@ -2,6 +2,8 @@ package br.com.projeto.solicitacoes.repository;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +24,11 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID>,
             Collection<ReservationState> states, Instant end, Instant start);
     boolean existsByRequesterIdAndSpaceIdAndEstadoInAndInicioLessThanAndFimGreaterThanAndIdNot(UUID requesterId, UUID spaceId,
             Collection<ReservationState> states, Instant end, Instant start, UUID id);
+    List<Reservation> findBySpaceCenterIdAndResultadoDecisaoIsNotNullOrderByDecidedAtAsc(UUID spaceCenterId);
+    List<Reservation> findByRequesterIdOrderByRequestedAtAsc(UUID requesterId);
+    @Query("select r.spaceId from Reservation r where r.estado in :states and r.inicio < :fim and r.fim > :inicio")
+    Set<UUID> findBlockedSpaceIds(@Param("states") Collection<ReservationState> states,
+                                  @Param("inicio") Instant inicio, @Param("fim") Instant fim);
     interface References { UUID getRequesterId(); UUID getSpaceId(); }
     @Query("select r.requesterId as requesterId, r.spaceId as spaceId from Reservation r where r.id = :id")
     Optional<References> references(@Param("id") UUID id);

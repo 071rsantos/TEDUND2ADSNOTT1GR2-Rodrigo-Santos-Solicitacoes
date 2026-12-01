@@ -100,7 +100,7 @@ O monólito possui relacionamentos JPA diretos com:
 No microsserviço, essas dependências viraram duas portas:
 
 - `UserGateway`: `GET /api/internal/usuarios/{id}/contexto`, retornando identidade, perfis, tipo, centro e situação;
-- `SpaceGateway`: `GET /api/internal/espacos/{id}/contexto-reserva`, retornando espaço, tipo, centro e estados de atividade.
+- `SpaceGateway`: `GET /interno/espacos/{id}`, retornando `id`, centro acadêmico, sigla, nome, tipo, capacidade e atividade.
 
 As chamadas propagam o Bearer JWT original. Falha de integração retorna `502`; URL ausente retorna `503`; recurso inexistente retorna `404`.
 

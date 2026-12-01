@@ -29,12 +29,12 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-urn:espacos-academicos}
       JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?JWT_SECRET_BASE64 must be set}
       USER_SERVICE_BASE_URL: ${USER_SERVICE_BASE_URL:-http://user-service:8081}
-      SPACE_SERVICE_BASE_URL: ${SPACE_SERVICE_BASE_URL:-http://ted-espacos:8080}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
+      SPACE_SERVICE_BASE_URL: ${SPACE_SERVICE_BASE_URL:-http://ted-espacos:8082}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?GATEWAY_SHARED_SECRET must be set}
       INTERNAL_SYNC_KEY: ${INTERNAL_SYNC_KEY:?INTERNAL_SYNC_KEY must be set}
       EUREKA_CLIENT_ENABLED: ${EUREKA_CLIENT_ENABLED:-true}
-      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://eureka-server:8761/eureka/}
+      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://discovery-service:8761/eureka/}
 
 volumes:
   solicitacoes-service-postgres:

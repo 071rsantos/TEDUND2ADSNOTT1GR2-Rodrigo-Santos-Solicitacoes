@@ -68,27 +68,30 @@ X-Internal-Key: <INTERNAL_SYNC_KEY>
 ### Espaços
 
 ```http
-GET /api/internal/espacos/{id}/contexto-reserva
+GET /interno/espacos/{id}
 X-Internal-Key: <INTERNAL_SYNC_KEY>
 ```
 
 ```json
 {
   "id": "uuid",
-  "name": "Laboratório 1",
-  "type": "LABORATORIO_INFORMATICA",
-  "centerId": "uuid",
-  "centerName": "Centro",
-  "active": true,
-  "centerActive": true,
-  "institutionActive": true
+  "centroAcademicoId": "uuid",
+  "sigla": "LAB1",
+  "nome": "Laboratório 1",
+  "tipo": "LABORATORIO_INFORMATICA",
+  "capacidade": 40,
+  "ativo": true
 }
 ```
+
+O contrato de espaços retorna `{ id, centroAcademicoId, sigla, nome, tipo, capacidade, ativo }`.
+O serviço mantém `sigla` como identificador textual do centro no snapshot legado quando o contrato
+não fornece o nome do centro.
 
 O terceiro contrato interno usado pelo ecossistema é consumido pelo `user-service`:
 
 ```http
-GET /api/centros-academicos/{id}/status
+GET /interno/centros-academicos/{id}/status
 X-Internal-Key: <INTERNAL_SYNC_KEY>
 ```
 
@@ -96,6 +99,11 @@ Os três contratos usam JSON estável e identificadores UUID; respostas `404` re
 inexistente e falhas de comunicação são convertidas em `502`. O serviço possui Eureka Client
 (Spring Cloud `2025.0.3`) e Actuator, com apenas `GET /actuator/health/**` e `GET /actuator/info`
 liberados sem autenticação.
+
+Também são expostos, com `X-Internal-Key`, os relatórios `GET /interno/relatorios/espacos`,
+`GET /interno/relatorios/minhas-solicitacoes` e a disponibilidade
+`GET /interno/reservas/espacos-bloqueados`. A disponibilidade considera reservas pendentes e aprovadas
+com sobreposição de intervalo.
 
 ## Evolução
 

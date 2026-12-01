@@ -31,8 +31,12 @@ public class RestSpaceGateway implements SpaceGateway {
             throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "SPACE_SERVICE_BASE_URL não está configurada.");
         }
         try {
-            return client.exchange(properties.baseUrl().replaceAll("/$", "") + "/api/internal/espacos/" + id + "/contexto-reserva",
-                    HttpMethod.GET, authenticatedEntity(), SpaceContext.class).getBody();
+            var response = client.exchange(properties.baseUrl().replaceAll("/$", "") + "/interno/espacos/" + id,
+                    HttpMethod.GET, authenticatedEntity(), SpaceServiceResponse.class).getBody();
+            if (response == null) throw new BusinessException(HttpStatus.BAD_GATEWAY,
+                    "Resposta vazia do serviço de espaços.");
+            return new SpaceContext(response.id(), response.nome(), response.tipo(), response.centroAcademicoId(),
+                    response.sigla(), response.ativo(), true, true);
         } catch (HttpClientErrorException.NotFound exception) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "Espaço não encontrado.");
         } catch (RestClientException exception) {

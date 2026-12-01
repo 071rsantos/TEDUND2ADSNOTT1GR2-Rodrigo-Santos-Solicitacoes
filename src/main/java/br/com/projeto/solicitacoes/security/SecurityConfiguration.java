@@ -36,6 +36,16 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
         br.com.projeto.solicitacoes.integration.SpaceServiceProperties.class})
 public class SecurityConfiguration {
     @Bean
+    GatewaySecretFilter gatewaySecretFilter(GatewaySecretProperties properties) {
+        return new GatewaySecretFilter(properties);
+    }
+
+    @Bean
+    InternalKeyFilter internalKeyFilter(InternalKeyProperties properties) {
+        return new InternalKeyFilter(properties);
+    }
+
+    @Bean
     JwtDecoder jwtDecoder(JwtProperties properties, java.time.Clock clock) {
         var decoder = NimbusJwtDecoder.withSecretKey(new SecretKeySpec(Base64.getDecoder().decode(properties.secretBase64()), "HmacSHA256"))
                 .macAlgorithm(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256).build();
@@ -80,7 +90,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/internal/**").permitAll()
+                        .requestMatchers("/api/internal/**", "/interno/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.bearerTokenResolver(resolver).jwt(jwt -> { }))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, exception) -> response.sendError(401)))
