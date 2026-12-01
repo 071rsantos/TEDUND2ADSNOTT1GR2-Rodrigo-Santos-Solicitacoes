@@ -23,13 +23,15 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
-@EnableConfigurationProperties({JwtProperties.class, CorsProperties.class,
+@EnableConfigurationProperties({JwtProperties.class, CorsProperties.class, GatewaySecretProperties.class,
+        InternalKeyProperties.class,
         br.com.projeto.solicitacoes.integration.UserServiceProperties.class,
         br.com.projeto.solicitacoes.integration.SpaceServiceProperties.class})
 public class SecurityConfiguration {
@@ -62,19 +64,28 @@ public class SecurityConfiguration {
     UrlBasedCorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
         var configuration = new CorsConfiguration(); configuration.setAllowedOrigins(properties.origins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-XSRF-TOKEN"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-XSRF-TOKEN",
+                "X-Gateway-Secret", "X-Internal-Key"));
         configuration.setExposedHeaders(List.of("Location")); configuration.setAllowCredentials(false);
         var source = new UrlBasedCorsConfigurationSource(); source.registerCorsConfiguration("/**", configuration); return source;
     }
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, BearerTokenResolver resolver) throws Exception {
-        http.cors(cors -> { }).csrf(csrf -> csrf.disable())
+    SecurityFilterChain securityFilterChain(HttpSecurity http, BearerTokenResolver resolver,
+                                            GatewaySecretFilter gatewaySecretFilter, InternalKeyFilter internalKeyFilter,
+                                            CorsProperties corsProperties) throws Exception {
+        if (corsProperties.origins().isEmpty()) http.cors(cors -> cors.disable());
+        else http.cors(cors -> { });
+        http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/api/internal/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.bearerTokenResolver(resolver).jwt(jwt -> { }))
-                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, exception) -> response.sendError(401)));
+                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, exception) -> response.sendError(401)))
+                .addFilterBefore(gatewaySecretFilter, BearerTokenAuthenticationFilter.class)
+                .addFilterBefore(internalKeyFilter, BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 }

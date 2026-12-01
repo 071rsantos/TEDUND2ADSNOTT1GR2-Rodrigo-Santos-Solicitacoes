@@ -3,6 +3,7 @@ package br.com.projeto.solicitacoes.integration;
 import java.util.UUID;
 
 import br.com.projeto.solicitacoes.shared.BusinessException;
+import br.com.projeto.solicitacoes.security.InternalKeyProperties;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -19,9 +20,10 @@ import org.springframework.web.client.RestTemplate;
 @Component
 public class RestSpaceGateway implements SpaceGateway {
     private final SpaceServiceProperties properties;
+    private final InternalKeyProperties internalKey;
     private final RestTemplate client;
-    public RestSpaceGateway(SpaceServiceProperties properties, RestTemplateBuilder builder) {
-        this.properties = properties; this.client = builder.build();
+    public RestSpaceGateway(SpaceServiceProperties properties, InternalKeyProperties internalKey, RestTemplateBuilder builder) {
+        this.properties = properties; this.internalKey = internalKey; this.client = builder.build();
     }
     @Override
     public SpaceContext get(UUID id) {
@@ -41,6 +43,7 @@ public class RestSpaceGateway implements SpaceGateway {
         var headers = new HttpHeaders();
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) headers.setBearerAuth(jwt.getTokenValue());
+        if (internalKey.key() != null && !internalKey.key().isBlank()) headers.set("X-Internal-Key", internalKey.key());
         return new HttpEntity<>(headers);
     }
 }

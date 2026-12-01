@@ -3,6 +3,7 @@ package br.com.projeto.solicitacoes.integration;
 import java.util.UUID;
 
 import br.com.projeto.solicitacoes.shared.BusinessException;
+import br.com.projeto.solicitacoes.security.InternalKeyProperties;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -19,9 +20,10 @@ import org.springframework.web.client.RestTemplate;
 @Component
 public class RestUserGateway implements UserGateway {
     private final UserServiceProperties properties;
+    private final InternalKeyProperties internalKey;
     private final RestTemplate client;
-    public RestUserGateway(UserServiceProperties properties, RestTemplateBuilder builder) {
-        this.properties = properties; this.client = builder.build();
+    public RestUserGateway(UserServiceProperties properties, InternalKeyProperties internalKey, RestTemplateBuilder builder) {
+        this.properties = properties; this.internalKey = internalKey; this.client = builder.build();
     }
     @Override
     public UserContext get(UUID id) {
@@ -43,6 +45,7 @@ public class RestUserGateway implements UserGateway {
         if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) {
             headers.setBearerAuth(jwt.getTokenValue());
         }
+        if (internalKey.key() != null && !internalKey.key().isBlank()) headers.set("X-Internal-Key", internalKey.key());
         return new HttpEntity<>(headers);
     }
 }

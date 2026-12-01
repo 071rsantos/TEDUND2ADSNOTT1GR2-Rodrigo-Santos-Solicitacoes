@@ -36,7 +36,7 @@ Esse lock protege concorrência entre instâncias que usam o mesmo banco do micr
 
 ## Segurança
 
-- JWT HS256 com mesmo `JWT_ISSUER` e `JWT_SECRET_BASE64` do serviço de identidade.
+- JWT HS256 com `JWT_ISSUER=urn:espacos-academicos` e `JWT_SECRET_BASE64` do serviço de identidade.
 - Refresh tokens são rejeitados como Bearer tokens.
 - O JWT identifica o ator; perfis e vínculos são consultados no `UserGateway`, evitando autoridades obsoletas no token.
 - O serviço não emite tokens nem armazena senhas.
@@ -51,7 +51,7 @@ Persistência exclusivamente Spring Data JPA/Hibernate com PostgreSQL. A configu
 
 ```http
 GET /api/internal/usuarios/{id}/contexto
-Authorization: Bearer <token>
+X-Internal-Key: <INTERNAL_SYNC_KEY>
 ```
 
 ```json
@@ -69,7 +69,7 @@ Authorization: Bearer <token>
 
 ```http
 GET /api/internal/espacos/{id}/contexto-reserva
-Authorization: Bearer <token>
+X-Internal-Key: <INTERNAL_SYNC_KEY>
 ```
 
 ```json
@@ -84,6 +84,18 @@ Authorization: Bearer <token>
   "institutionActive": true
 }
 ```
+
+O terceiro contrato interno usado pelo ecossistema é consumido pelo `user-service`:
+
+```http
+GET /api/centros-academicos/{id}/status
+X-Internal-Key: <INTERNAL_SYNC_KEY>
+```
+
+Os três contratos usam JSON estável e identificadores UUID; respostas `404` representam recurso
+inexistente e falhas de comunicação são convertidas em `502`. O serviço possui Eureka Client
+(Spring Cloud `2025.0.3`) e Actuator, com apenas `GET /actuator/health/**` e `GET /actuator/info`
+liberados sem autenticação.
 
 ## Evolução
 

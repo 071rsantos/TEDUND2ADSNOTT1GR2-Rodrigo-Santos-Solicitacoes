@@ -8,7 +8,8 @@ Java 21, Spring Boot 3.5.16, Spring MVC, Spring Security Resource Server, Spring
 
 ## Execução
 
-Configure `JWT_SECRET_BASE64` com pelo menos 32 bytes em Base64, o mesmo segredo e emissor do `user-service`, além de `USER_SERVICE_BASE_URL` e `SPACE_SERVICE_BASE_URL`.
+Configure `JWT_SECRET_BASE64` com pelo menos 32 bytes em Base64, `JWT_ISSUER=urn:espacos-academicos`,
+`GATEWAY_SHARED_SECRET`, `INTERNAL_SYNC_KEY`, além de `USER_SERVICE_BASE_URL` e `SPACE_SERVICE_BASE_URL`.
 
 ```powershell
 mvnw.cmd clean verify
@@ -25,7 +26,8 @@ Copie `.env.example` para `.env`, substitua o segredo e execute:
 docker compose up --build
 ```
 
-O PostgreSQL local usa a porta `5434` e o serviço HTTP a porta `8083`.
+No Docker integrado, o PostgreSQL e o serviço HTTP ficam disponíveis somente na rede Compose (`expose`);
+o gateway deve ser o único componente publicado externamente.
 
 ## APIs
 
@@ -46,6 +48,10 @@ O PostgreSQL local usa a porta `5434` e o serviço HTTP a porta `8083`.
 ## Dependências de integração
 
 O serviço precisa dos contratos internos de usuário e espaço descritos em `ARQUITETURA.md`. Ele não consulta tabelas do monólito nem emite JWT.
+
+Todas as rotas `/api/**` exigem `X-Gateway-Secret`; chamadas internas usam `X-Internal-Key`. Os endpoints
+`GET /actuator/health/**` e `GET /actuator/info` são liberados para health checks. CORS é desabilitado
+quando `CORS_ALLOWED_ORIGINS` estiver vazio.
 
 ## Limitações conhecidas
 
